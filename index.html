@@ -49,7 +49,7 @@ function initScene(root) {
         const el = document.createElement('div');
         el.className = 'lr-b';
         const len = Math.max(d.n.length, d.g.length * 0.7);
-        const size = Math.round(Math.min(190, Math.max(112, 92 + len * 4.5)));
+        const size = Math.round(Math.min(250, Math.max(150, 122 + len * 5.5)));
         el.style.width = el.style.height = size + 'px';
         const inner = document.createElement('div');
         inner.className = 'lr-in';
@@ -83,12 +83,12 @@ function initScene(root) {
         }
         placed.push({ x: best.x, y: best.y, d0 });
         world.appendChild(el);
-        return { el, x: best.x, y: best.y, d0, size };
+        return { el, x: best.x, y: best.y, d0, size, u: best.x / 1100, prev: -1 };
     });
     // state
     let cx = 0, tx = 0;
     let travelled = 0;
-    let cruise = 520; // units per second
+    let cruise = 680; // units per second
     let speed = cruise;
     let warpT = -1; // seconds since warp start, -1 when idle
     const WARP_LEN = 3.6;
@@ -133,8 +133,23 @@ function initScene(root) {
             let dist = ((it.d0 - travelled) % L + L) % L; // distance in front of camera
             const el = it.el;
             let o = 1;
-            if (dist < 110)
+            if (it.prev >= 0 && dist > it.prev + L / 2) {
+                // recycled: pick a new lateral spot (drifts outward lap by lap, then jumps back to the middle)
+                const a = Math.abs(it.u);
+                let na;
+                if (a > 0.72)
+                    na = rnd() * 0.3;
+                else
+                    na = Math.min(0.95, a + 0.18 + rnd() * 0.2);
+                it.u = (rnd() < 0.5 ? -1 : 1) * na;
+                it.x = it.u * 1100 + (rnd() - 0.5) * 120;
+                it.y = (rnd() * 2 - 1) * 230;
+            }
+            it.prev = dist;
+            if (dist < 30)
                 o = 0;
+            else if (dist < 300)
+                o = (dist - 30) / 270;
             if (dist > 2300)
                 o = Math.min(o, Math.max(0, (L - dist) / 900));
             o *= 1 - wv * 0.92;
